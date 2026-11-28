@@ -43,3 +43,6 @@ git diff --check
 ```
 See AGENTS.md and SKILLS.md, adapted from the user's CodeReviewAI templates.
 Runtime data lives in .local and is excluded from Git. This is a single-user loopback application.
+
+## Website records and Neon
+Each assessment is grouped by normalized website origin and keeps an independent assessment history. The Websites and findings view shows latest severity counts, observed findings, and up to two unique remediation suggestions from the highest-severity findings. SQLite is the default. To use Neon, paste the connection string from Neon Console → Connect into DATABASE_URL in .env. Keep sslmode=require in the URL. Install the updated requirements and restart the app. The app creates its records table on first request. Existing SQLite data is not automatically copied to Neon.

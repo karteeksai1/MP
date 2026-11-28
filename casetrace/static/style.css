@@ -19,3 +19,8 @@ textarea{background:#fbfdfd;line-height:1.6}input:focus-visible,textarea:focus-v
 #result pre{border:1px solid #dfe9ea;color:#36545d}
 #records button{display:block;width:100%;text-align:left;background:#eff5f3;color:#184d44}
 @media(max-width:750px){aside{padding:22px 24px}aside p{margin:5px 0}nav{gap:6px}main{padding:24px}header h1{font-size:34px}section{padding:22px}}
+
+#website-list button{background:#e8f2ef;color:#155b52}
+#website-detail article{border-top:1px solid #dce8e6;padding:8px 0}
+#website-detail h3{margin-top:18px}
+#website-detail p{color:#536c74}

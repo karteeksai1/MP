@@ -20,6 +20,7 @@ function show(data) {
   $("summary").replaceChildren();
   const payload = data.payload || data;
   if(payload.counts) {
+    loadWebsites();
     const group = document.createElement("div"); group.className = "counts";
     for(const [severity,count] of Object.entries(payload.counts)) {
       const item=document.createElement("div"); item.className="count";
@@ -43,7 +44,7 @@ document.querySelectorAll("[data-view]").forEach(button => button.onclick=()=>{
     if (item === button) item.setAttribute("aria-current", "page");
     else item.removeAttribute("aria-current");
   });
-  ["assess","investigate","models","history"].forEach(id=>$(id).hidden=id!==button.dataset.view);
+  ["websites","assess","investigate","models","history"].forEach(id=>$(id).hidden=id!==button.dataset.view);
   $("result").hidden=true;
 });
 action("before",async()=>show(await api("/api/assess/demo",{path:"/demo/before"})));
@@ -82,3 +83,19 @@ action("scanwebsite", async()=>{
   if(!$("authorized").checked) throw new Error("Confirm authorization for this website.");
   show(await api("/api/assess/website",{url:$("website").value,authorized:true}));
 });
+
+async function loadWebsites(){
+ const sites=await api("/api/websites");const list=$("website-list");list.replaceChildren();
+ for(const site of sites){const button=document.createElement("button");button.textContent=site.origin+" · "+site.assessment_count+" assessments";button.onclick=()=>openWebsite(site.id);list.append(button);}
+}
+async function openWebsite(id){
+ const site=await api("/api/websites/"+id);const root=$("website-detail");root.replaceChildren();
+ const title=document.createElement("h3");title.textContent=site.origin+" · Latest findings";root.append(title);
+ const counts=document.createElement("div");counts.className="counts";
+ for(const [severity,count] of Object.entries(site.latest.payload.counts)){const item=document.createElement("div");item.className="count";const n=document.createElement("strong");n.textContent=count;item.append(n,document.createTextNode(severity));counts.append(item);}root.append(counts);
+ for(const finding of site.latest.payload.findings){const article=document.createElement("article");const h=document.createElement("h3");h.textContent=finding.severity.toUpperCase()+" · "+finding.title;const evidence=document.createElement("p");evidence.textContent=finding.evidence;const fix=document.createElement("p");fix.textContent="Suggested fix: "+finding.fix;article.append(h,evidence,fix);root.append(article);}
+ if(site.suggestions.length){const h=document.createElement("h3");h.textContent="Priority suggestions";root.append(h);for(const suggestion of site.suggestions){const p=document.createElement("p");p.textContent="• "+suggestion;root.append(p);}}
+ const history=document.createElement("p");history.textContent="Assessment history: "+site.assessments.length+" runs. Latest "+new Date(site.latest.created).toLocaleString();root.append(history);
+}
+document.querySelector('[data-view="websites"]').onclick=async()=>{document.querySelectorAll("[data-view]").forEach(b=>b.removeAttribute("aria-current"));document.querySelector('[data-view="websites"]').setAttribute("aria-current","page");["websites","assess","investigate","models","history"].forEach(id=>$(id).hidden=id!=="websites");$("result").hidden=true;await loadWebsites();};
+loadWebsites();
