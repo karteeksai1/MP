@@ -27,7 +27,8 @@ def workspace():
 
 @app.get("/api/health")
 def health():
-    return {"status": "ready", "llm": os.getenv("CASETRACE_LLM", "rules")}
+    return {"status": "ready", "llm": os.getenv("CASETRACE_LLM", "rules"),
+            "storage": "Neon / PostgreSQL" if os.getenv("DATABASE_URL", "").strip() else "Local SQLite"}
 
 
 @app.get("/api/records")
@@ -100,3 +101,18 @@ def website_scan(body: WebsiteRequest):
         return store.save("assessment", result)
     except Exception as error:
         raise HTTPException(422, "Could not inspect this URL. Check HTTPS, public accessibility, and response headers.") from error
+
+
+@app.get("/api/websites")
+def websites():
+    return [dict(id=site["id"], origin=site["origin"], latest=site["latest"],
+                 assessment_count=len(site["assessments"])) for site in store.website_history()]
+
+
+@app.get("/api/websites/{website_id}")
+def website_findings(website_id: str):
+    site = next((site for site in store.website_history() if site["id"] == website_id), None)
+    if site is None:
+        raise HTTPException(404, "Website not found.")
+    site["suggestions"] = store.suggestions(site["latest"]["payload"])
+    return site
