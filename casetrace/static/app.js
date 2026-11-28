@@ -74,3 +74,7 @@ $("download").onclick=()=>{
   const link=document.createElement("a");link.href=url;link.download="casetrace-report.json";link.click();URL.revokeObjectURL(url);
 };
 $("print").onclick=()=>window.print();
+action("scanwebsite", async()=>{
+  if(!$("authorized").checked) throw new Error("Confirm authorization for this website.");
+  show(await api("/api/assess/website",{url:$("website").value,authorized:true}));
+});
