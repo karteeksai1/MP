@@ -27,7 +27,7 @@ def trained():
     models = {
         "Random Forest": RandomForestClassifier(n_estimators=80, max_depth=8, random_state=42),
         "Deep MLP (32 → 16 → 8)": make_pipeline(StandardScaler(),
-            MLPClassifier(hidden_layer_sizes=(32, 16, 8), max_iter=300, random_state=42, early_stopping=True)),
+            MLPClassifier(hidden_layer_sizes=(32, 16, 8), max_iter=500, random_state=42, early_stopping=False)),
     }
     for model in models.values():
         model.fit(x, y)
