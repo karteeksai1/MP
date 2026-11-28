@@ -1,0 +1,81 @@
+import os
+from typing import Literal
+from dotenv import load_dotenv
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import HTMLResponse, FileResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+from . import assessment, store, models
+from .events import parse_events
+from .investigation import investigate
+from .llm import explain
+
+load_dotenv()
+app = FastAPI(title="CaseTrace")
+app.mount("/static", StaticFiles(directory="casetrace/static"), name="static")
+
+
+@app.get("/")
+def home():
+    return FileResponse("casetrace/static/index.html")
+
+
+@app.get("/api/health")
+def health():
+    return {"status": "ready", "llm": os.getenv("CASETRACE_LLM", "rules")}
+
+
+@app.get("/api/records")
+def records():
+    return store.records()
+
+
+class DemoRequest(BaseModel):
+    path: Literal["/demo/before", "/demo/after"]
+
+
+@app.post("/api/assess/demo")
+def demo_scan(body: DemoRequest):
+    snapshot = assessment.Snapshot(url="http://127.0.0.1:8000" + body.path, status=200,
+                                   headers=assessment.demo_headers(body.path.endswith("after")))
+    result = assessment.assess(snapshot, demo=True)
+    result["source"] = "Built-in demonstration response fixture"
+    return store.save("assessment", result)
+
+
+@app.post("/api/assess/import")
+def import_scan(body: assessment.Snapshot):
+    return store.save("assessment", assessment.assess(body))
+
+
+class LogsRequest(BaseModel):
+    content: str = Field(max_length=1000000)
+    format: Literal["json", "csv"] = "json"
+
+
+@app.post("/api/investigate")
+def investigation(body: LogsRequest):
+    try:
+        events = parse_events(body.content, body.format)
+    except (ValueError, TypeError) as error:
+        raise HTTPException(422, "Invalid log data. Check the documented schema and timezone.") from error
+    return store.save("investigation", investigate(events))
+
+
+@app.post("/api/records/{record_id}/explain")
+def explanation(record_id: str):
+    record = store.get(record_id)
+    if not record or record["kind"] != "investigation":
+        raise HTTPException(404, "Investigation not found.")
+    return store.save("explanation", {"investigation_id": record_id, **explain(record["payload"]["events"])})
+
+
+@app.get("/api/models")
+def model_metrics():
+    return models.evaluate()
+
+
+@app.get("/demo/{version}")
+def demo(version: Literal["before", "after"]):
+    return HTMLResponse("<h1>Demo portal</h1><p>Inspect this page's response headers.</p>",
+                        headers=dict(assessment.demo_headers(version == "after")))
