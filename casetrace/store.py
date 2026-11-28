@@ -1,4 +1,5 @@
 """Transactional local persistence."""
+from contextlib import contextmanager
 import json
 import sqlite3
 import uuid
@@ -8,11 +9,16 @@ from datetime import datetime, timezone
 DB = Path(".local/casetrace.sqlite")
 
 
+@contextmanager
 def connection():
     DB.parent.mkdir(exist_ok=True)
     db = sqlite3.connect(DB)
     db.execute("CREATE TABLE IF NOT EXISTS records (id TEXT PRIMARY KEY, kind TEXT, created TEXT, payload TEXT)")
-    return db
+    try:
+        with db:
+            yield db
+    finally:
+        db.close()
 
 
 def save(kind, payload):
