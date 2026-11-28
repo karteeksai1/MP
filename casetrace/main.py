@@ -17,6 +17,11 @@ app.mount("/static", StaticFiles(directory="casetrace/static"), name="static")
 
 @app.get("/")
 def home():
+    return FileResponse("casetrace/static/landing.html")
+
+
+@app.get("/app")
+def workspace():
     return FileResponse("casetrace/static/index.html")
 
 

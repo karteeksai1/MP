@@ -39,6 +39,10 @@ function action(id, task) {
   };
 }
 document.querySelectorAll("[data-view]").forEach(button => button.onclick=()=>{
+  document.querySelectorAll("[data-view]").forEach(item => {
+    if (item === button) item.setAttribute("aria-current", "page");
+    else item.removeAttribute("aria-current");
+  });
   ["assess","investigate","models","history"].forEach(id=>$(id).hidden=id!==button.dataset.view);
   $("result").hidden=true;
 });
