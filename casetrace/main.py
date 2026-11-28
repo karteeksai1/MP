@@ -79,3 +79,19 @@ def model_metrics():
 def demo(version: Literal["before", "after"]):
     return HTMLResponse("<h1>Demo portal</h1><p>Inspect this page's response headers.</p>",
                         headers=dict(assessment.demo_headers(version == "after")))
+
+
+class WebsiteRequest(BaseModel):
+    url: str = Field(max_length=500)
+    authorized: Literal[True]
+
+
+@app.post("/api/assess/website")
+def website_scan(body: WebsiteRequest):
+    from .website import inspect
+    try:
+        result = assessment.assess(inspect(body.url))
+        result["source"] = "Live passive HTTP response inspection"
+        return store.save("assessment", result)
+    except Exception as error:
+        raise HTTPException(422, "Could not inspect this URL. Check HTTPS, public accessibility, and response headers.") from error
