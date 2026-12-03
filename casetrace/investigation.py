@@ -22,6 +22,9 @@ ATTACK = {
     "collection": ("TA0009", "Collection"), "exfiltration": ("TA0010", "Exfiltration"),
     "impact": ("TA0040", "Impact"),
 }
+ATTACK_SLUG = {"TA0001": "initial-access", "TA0002": "execution", "TA0003": "persistence",
+    "TA0004": "privilege-escalation", "TA0006": "credential-access", "TA0008": "lateral-movement",
+    "TA0009": "collection", "TA0010": "exfiltration", "TA0040": "impact"}
 
 
 def _time(event):
@@ -75,7 +78,7 @@ def build_attack_graph(events, links):
         if stage:
             technique, name = ATTACK[stage]
             stages.append({"evidence_id": node["id"], "stage": stage, "attack_id": technique,
-                           "attack_name": name, "reference": f"https://attack.mitre.org/tactics/{technique}/"})
+                           "attack_name": name, "reference": f"https://attack.mitre.org/tactics/{ATTACK_SLUG[technique]}/"})
     return {"nodes": nodes, "edges": edges, "mapped_stages": stages,
             "note": "Stage labels are keyword-based review hints, not validated technique detections."}
 

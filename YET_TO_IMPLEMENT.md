@@ -1,37 +1,37 @@
 # CaseTrace roadmap — yet to implement
 
-This file tracks requirements from the CyberSentinel master prompt that CaseTrace does not currently implement. It separates the proposed research scope from the features that already exist in the prototype. Items are roadmap goals, not claims about current functionality.
+This file tracks remaining requirements from the CyberSentinel master prompt. Features completed in the local prototype are described in README.md. This roadmap is not a claim that the full research platform is complete.
 
 ## Data ingestion and datasets
 
-- Add parsers for PCAP/network flow exports, Windows event logs, Linux system logs, endpoint alerts, application logs, and relevant telemetry.
-- Add adapters for selected public datasets, beginning with a manageable, documented subset such as ToN-IoT or CSE-CIC-IDS2018.
+- Add PCAP parsing and adapters for Windows event logs and endpoint alerts. The current prototype supports Apache combined logs, common syslog, CICFlowMeter CSV, and normalized JSON/CSV only.
+- Add tested adapters for selected public datasets such as ToN-IoT or CSE-CIC-IDS2018. The current CICFlowMeter adapter handles a common CSV representation, not every dataset release or source format.
 - Preserve dataset name/version, source file, original record reference, and available ground-truth labels for each normalized event.
 - Extend the normalized event schema to represent source/destination IPs and ports, protocol, hostname, process ID, event type, source type, severity, and nullable identities. Never fill missing source data with invented values.
-- Add chunked processing, duplicate detection, invalid timestamp handling, dataset version tracking, and memory/performance controls for large inputs.
+- Add chunked processing and memory/performance controls for large files. Current uploads remain limited to 1 MB and are unsuitable for full research datasets.
 - Document dataset licensing, citations, download steps, required conversions, and known limitations. Do not combine unrelated datasets as if they were one real incident.
 
 ## Detection and model evaluation
 
-- Add XGBoost for supervised attack classification and compare it with the current Random Forest baseline.
-- Add TF-IDF with Logistic Regression as an interpretable baseline for text log classification.
-- Add Drain3 or another evaluated log-template parser for unstructured system logs.
+- Install and benchmark XGBoost on selected dataset versions. The labeled CSV evaluator uses XGBoost when installed, but it is not a declared dependency and may be omitted.
+- Improve and validate the TF-IDF + Logistic Regression text baseline against real labeled logs. A basic text path is included in labeled CSV evaluation.
+- Add Drain3 or another evaluated log-template parser. Current Apache/syslog support uses fixed format parsers.
 - Evaluate anomaly detection and classifiers on suitable labeled real datasets, with explicit train/test separation and class-imbalance handling.
 - Report precision, recall, F1, per-class performance, confusion matrices, dataset version, feature definitions, and limitations. Keep synthetic demonstration scores clearly separate from real-dataset results.
 - Consider Graph Neural Networks only after a graph representation and evaluation dataset provide a defensible experiment.
 
 ## Multi-source correlation and attack reconstruction
 
-- Replace the current same-asset/request-ID grouping as the sole correlation mechanism with configurable evidence links using timestamps, IPs, hosts, user identities, process IDs, and request identifiers when available.
+- Improve and evaluate current time-bounded links using request IDs, IPs, accounts, hosts, process IDs, and same-asset proximity. Current heuristics may produce false associations.
 - Track the source record for every event, prediction, edge, and conclusion.
-- Build temporal attack graphs that represent event nodes, entity nodes, observed links, inferred links, and uncertainty.
+- Expand the current event-node correlation graph into a temporal graph with entity nodes, observed and inferred edges, and calibrated uncertainty.
 - Investigate attack stages such as initial access, execution, persistence, privilege escalation, defense evasion, credential access, lateral movement, collection, exfiltration, and impact.
 - Map supported behaviors to MITRE ATT&CK techniques with references and evidence. Leave techniques unassigned when evidence is insufficient.
 - Support incomplete and alternative attack sequences. Do not imply that a full attack chain was observed when only some stages have supporting data.
 
 ## Agent collaboration and evidence review
 
-- Implement distinct agent components for log analysis, network intelligence, threat intelligence, attack reconstruction, and root-cause analysis, with a coordinator that passes structured evidence and findings between them.
+- Replace deterministic specialist review modules with investigative agents and a coordinator. Current modules are rule-based functions, not autonomous AI agents.
 - Preserve disagreements and alternative explanations between agents instead of forcing a single conclusion.
 - Distinguish directly observed events, model predictions, inferred relationships, hypotheses, and unverified assumptions.
 - Add calibrated confidence and uncertainty handling, including an explicit insufficient-evidence outcome.
@@ -43,7 +43,7 @@ This file tracks requirements from the CyberSentinel master prompt that CaseTrac
 - Add evidence-based risk ranking across correlated findings, with a documented scoring method and clear severity sources.
 - Produce unified incident reports with timeline, event relationships, attack-path hypotheses, potential initial access, contributing weaknesses, confidence, evidence, and unresolved questions.
 - Add containment and recovery recommendations tied to findings, with evidence and rationale. Keep suggested actions subject to human review.
-- Add controlled incident simulations with ground truth for event relationships, attack stages, and initial compromise points.
+- Expand the current single synthetic scenario into multiple simulations with independently validated ground truth for event relationships, attack stages, and initial compromise points.
 - Evaluate correlation, attack-stage mapping, evidence citation quality, false positives, and root-cause accuracy against labeled scenarios.
 
 ## Current prototype boundaries to retain in documentation

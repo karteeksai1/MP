@@ -139,3 +139,15 @@ The full CyberSentinel research prompt describes a broader system than the curre
 - Controlled attack simulations with ground truth and evaluation of correlation, attack-stage mapping, evidence quality, and root-cause accuracy.
 
 See [YET_TO_IMPLEMENT.md](YET_TO_IMPLEMENT.md) for the detailed roadmap and current limitations. These are future goals, not delivered capabilities.
+
+## Expanded ingestion and research workflow
+
+The investigation importer now supports normalized JSON/CSV, Apache combined access logs, common Linux syslog, and a common CICFlowMeter CSV export. Apache/syslog parsers preserve source line numbers. CIC rows retain their original row reference and labels. Syslog timestamps do not include a year, so the current parser assigns the host's current year; verify this assumption for historical data. All imports remain bounded to 1 MB and are not a large-dataset pipeline.
+
+The normalized event model includes nullable network endpoints/ports, protocol, hostname, process ID, event/source type, severity, label, dataset name, and original-record reference. Correlation uses shared request IDs, IPs, accounts, host/process identifiers, and short same-asset time windows. These are heuristic links, not proof that events belong to one attack.
+
+Investigations produce an event graph, preliminary keyword-based MITRE ATT&CK tactic hints, specialist rule-based review outputs, explicit evidence gaps, alternative benign explanations, and up to five human-reviewed response suggestions where supported. These specialists are deterministic functions, not autonomous agents. Tactic hints are not validated ATT&CK technique detections, and root cause remains undetermined unless evidence supports further review.
+
+The labeled CSV evaluator uses a stratified 75/25 holdout with Random Forest and a deep MLP. It adds TF-IDF + Logistic Regression when text is present and XGBoost only if that optional package is installed. The API accepts files only up to 1 MB. No public dataset is bundled or evaluated in this repository. Use dataset/version metadata and verify provenance, feature leakage, label quality, and class balance before presenting results as research findings.
+
+A built-in controlled synthetic scenario exposes known event relationships and evaluation metrics at `/api/simulations/credential_to_exfiltration` and `/api/simulations/credential_to_exfiltration/evaluate`. It is a pipeline fixture, not real-world validation. Further planned work remains in [YET_TO_IMPLEMENT.md](YET_TO_IMPLEMENT.md).
