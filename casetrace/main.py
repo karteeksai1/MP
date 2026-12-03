@@ -9,6 +9,8 @@ from . import assessment, store, models
 from .events import parse_events
 from .investigation import investigate
 from .llm import explain
+import csv
+import io
 
 load_dotenv()
 app = FastAPI(title="CaseTrace")
@@ -79,6 +81,22 @@ def explanation(record_id: str):
 @app.get("/api/models")
 def model_metrics():
     return models.evaluate()
+
+
+class DatasetEvaluationRequest(BaseModel):
+    content: str = Field(min_length=1, max_length=1000000)
+    dataset_name: str = Field(min_length=1, max_length=120)
+    label_column: str = Field(default="label", min_length=1, max_length=100)
+
+
+@app.post("/api/models/evaluate-dataset")
+def evaluate_dataset(body: DatasetEvaluationRequest):
+    try:
+        rows = list(csv.DictReader(io.StringIO(body.content)))
+        result = models.evaluate_labeled_rows(rows, body.dataset_name, body.label_column)
+        return store.save("model_evaluation", result)
+    except (ValueError, TypeError) as error:
+        raise HTTPException(422, str(error)) from error
 
 
 @app.get("/demo/{version}")
