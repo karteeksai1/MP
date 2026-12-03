@@ -9,6 +9,7 @@ from . import assessment, store, models
 from .events import parse_events
 from .investigation import investigate
 from .llm import explain
+from . import simulation
 import csv
 import io
 
@@ -97,6 +98,23 @@ def evaluate_dataset(body: DatasetEvaluationRequest):
         return store.save("model_evaluation", result)
     except (ValueError, TypeError) as error:
         raise HTTPException(422, str(error)) from error
+
+
+@app.get("/api/simulations/{scenario_id}")
+def get_simulation(scenario_id: str):
+    try:
+        fixture = simulation.scenario(scenario_id)
+        return store.save("simulation", fixture)
+    except ValueError as error:
+        raise HTTPException(404, "Unknown scenario.") from error
+
+
+@app.get("/api/simulations/{scenario_id}/evaluate")
+def score_simulation(scenario_id: str):
+    try:
+        return store.save("simulation_evaluation", simulation.evaluate_scenario(scenario_id))
+    except ValueError as error:
+        raise HTTPException(404, "Unknown scenario.") from error
 
 
 @app.get("/demo/{version}")

@@ -4,6 +4,7 @@ from unittest.mock import patch
 from casetrace.events import parse_events
 from casetrace.investigation import investigate
 from casetrace.llm import explain
+from casetrace.simulation import evaluate_scenario
 
 class InvestigationTests(unittest.TestCase):
     def test_pipeline(self):
@@ -16,3 +17,8 @@ class InvestigationTests(unittest.TestCase):
     @patch.dict("os.environ", {"CASETRACE_LLM":"groq","GROQ_API_KEY":""})
     def test_missing_key(self):
         self.assertEqual(explain([])["status"],"missing API key")
+    def test_controlled_scenario_has_truth_and_metrics(self):
+        result=evaluate_scenario()
+        self.assertEqual(result["events"],6)
+        self.assertGreaterEqual(result["link_recall"],0)
+        self.assertEqual(len(result["ground_truth"]),6)
