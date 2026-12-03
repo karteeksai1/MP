@@ -50,8 +50,14 @@ document.querySelectorAll("[data-view]").forEach(button => button.onclick=()=>{
 action("before",async()=>show(await api("/api/assess/demo",{path:"/demo/before"})));
 action("after",async()=>show(await api("/api/assess/demo",{path:"/demo/after"})));
 action("import",async()=>show(await api("/api/assess/import",JSON.parse($("snapshot").value))));
-action("run",async()=>show(await api("/api/investigate",{content:$("events").value,format})));
+action("run",async()=>show(await api("/api/investigate",{content:$("events").value,format:$("ingest-type").value==="structured"?format:$("ingest-type").value})));
 action("evaluate",async()=>show(await api("/api/models")));
+action("evaluate-dataset",async()=>{
+ const file=$("dataset-file").files[0];if(!file)throw new Error("Choose a labeled CSV file.");
+ if(file.size>1000000)throw new Error("Maximum file size is 1 MB.");
+ show(await api("/api/models/evaluate-dataset",{content:await file.text(),dataset_name:$("dataset-name").value||file.name,label_column:$("label-column").value||"label"}));
+});
+action("simulation",async()=>show(await api("/api/simulations/credential_to_exfiltration/evaluate")));
 action("explain",async()=>show(await api("/api/records/"+current.id+"/explain",{})));
 action("refresh",async()=>{
   const records=await api("/api/records"); $("records").replaceChildren();

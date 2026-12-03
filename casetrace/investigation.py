@@ -110,8 +110,26 @@ def investigate(events):
               ("log_analysis", "network_intelligence", "threat_intelligence", "attack_reconstruction", "root_cause")]
     cited = sorted({evidence for agent in agents for finding in agent["findings"]
                     for evidence in finding["evidence_ids"]})
+    recommendations = []
+    for event in events:
+        action = event.get("action", "").lower()
+        if "failed_login" in action or "brute" in action:
+            recommendations.append({"action": "Review authentication records and apply rate limiting or MFA where appropriate.",
+                "evidence_ids": [event["id"]], "reason": "Authentication failure pattern in supplied event.", "requires_human_review": True})
+        if "exfil" in action or "outbound" in action or event.get("bytes_sent", 0) > 10_000_000:
+            recommendations.append({"action": "Review destination and data-transfer authorization before containment.",
+                "evidence_ids": [event["id"]], "reason": "Potentially unusual outbound transfer indicator.", "requires_human_review": True})
+    unique_recommendations = []
+    seen_recommendations = set()
+    for recommendation in recommendations:
+        key = recommendation["action"]
+        if key not in seen_recommendations:
+            seen_recommendations.add(key)
+            unique_recommendations.append(recommendation)
     return {"events": events, "links": links, "attack_graph": graph, "predictions": predictions,
             "agents": agents, "conclusions": [{"text": "No single initial compromise point can be established from these records.",
                 "evidence_ids": cited, "status": "Insufficient evidence", "confidence": "low"}],
-            "alternative_hypotheses": [], "response_recommendations": [],
+            "alternative_hypotheses": [{"text": "Related activity may reflect legitimate administration or scheduled operations.",
+                "evidence_ids": [], "status": "Alternative explanation requiring review"}] if links else [],
+            "response_recommendations": unique_recommendations[:5],
             "limitation": "Associations and model indicators guide review. They do not establish attacker attribution or root cause."}

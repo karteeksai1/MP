@@ -6,7 +6,7 @@ from fastapi.responses import HTMLResponse, FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from . import assessment, store, models
-from .events import parse_events
+from .events import parse_events, parse_raw_log, parse_cic_flow_csv
 from .investigation import investigate
 from .llm import explain
 from . import simulation
@@ -59,13 +59,18 @@ def import_scan(body: assessment.Snapshot):
 
 class LogsRequest(BaseModel):
     content: str = Field(max_length=1000000)
-    format: Literal["json", "csv"] = "json"
+    format: Literal["json", "csv", "apache", "syslog", "cic"] = "json"
 
 
 @app.post("/api/investigate")
 def investigation(body: LogsRequest):
     try:
-        events = parse_events(body.content, body.format)
+        if body.format in {"apache", "syslog"}:
+            events = parse_raw_log(body.content, body.format)
+        elif body.format == "cic":
+            events = parse_cic_flow_csv(body.content, "CICFlowMeter upload")
+        else:
+            events = parse_events(body.content, body.format)
     except (ValueError, TypeError) as error:
         raise HTTPException(422, "Invalid log data. Check the documented schema and timezone.") from error
     return store.save("investigation", investigate(events))
@@ -113,6 +118,15 @@ def get_simulation(scenario_id: str):
 def score_simulation(scenario_id: str):
     try:
         return store.save("simulation_evaluation", simulation.evaluate_scenario(scenario_id))
+    except ValueError as error:
+        raise HTTPException(404, "Unknown scenario.") from error
+
+
+@app.post("/api/simulations/{scenario_id}/investigate")
+def investigate_simulation(scenario_id: str):
+    try:
+        fixture = simulation.scenario(scenario_id)
+        return store.save("investigation", investigate(fixture["events"]))
     except ValueError as error:
         raise HTTPException(404, "Unknown scenario.") from error
 
